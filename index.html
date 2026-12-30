@@ -124,6 +124,7 @@ ul.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
   <div class="evs" id="evs" hidden></div>
   <div class="lanes" id="lanes"></div>
   <div class="plain" id="carry" hidden></div>
+  <div class="plan" id="push-hint" hidden><b>Tägliche Einladung</b><span class="sp"></span><button class="btn" id="push-later" type="button">Später</button><button class="btn dark" id="push-hint-on" type="button">Einschalten</button></div>
 </section>
 
 <style>
@@ -202,6 +203,11 @@ input:focus{border-color:var(--we);outline:0}
     <input type="text" id="inv-link" readonly aria-label="Einladungslink">
     <div class="acts"><button class="btn dark" id="inv-copy" type="button">Link kopieren</button><button class="btn" id="inv-share" type="button" hidden>Teilen</button></div>
     <div class="empty" style="padding:0">Wer diesen Link öffnet, gehört dazu. Gebt ihn nur in der Familie weiter.</div>
+  </div>
+  <div class="panel" id="push-panel" hidden>
+    <h2>Mitteilungen</h2>
+    <div class="empty" style="padding:0" id="push-text"></div>
+    <div class="acts"><button class="btn dark" id="push-on" type="button">Einschalten</button><button class="btn" id="push-off" type="button" hidden>Ausschalten</button></div>
   </div>
   <div class="panel" id="inst-panel">
     <h2>Als App aufs Handy</h2>
@@ -752,8 +758,54 @@ async function sendRec(blob, sheet) {
   drawSheet();
 }
 
+/* ---------- Mitteilungen ---------- */
+const PUSH_URL = CFG.url + "/functions/v1/daily-push";
+const pushAble = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushKey = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const pushSave = sub => { const j = sub.toJSON(); return rpc("fd_push_save", { p: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, who: S.me } }); };
+function renderPush() {
+  const able = pushAble(), denied = able && Notification.permission === "denied", at = (fam().planTime || "10:30") + " Uhr";
+  $("push-panel").hidden = !S.token || (!able && !IOS);
+  $("push-on").hidden = !able || denied || S.push === true; $("push-off").hidden = S.push !== true;
+  $("push-on").disabled = $("push-hint-on").disabled = !!S.pushBusy;
+  $("push-text").textContent = !able ? "Leg die App zuerst auf den Home-Bildschirm und öffne sie von dort. Dann kannst du hier Mitteilungen einschalten."
+    : denied ? "Mitteilungen sind auf diesem Gerät gesperrt. Erlaube sie in den Einstellungen des Handys und öffne die App neu."
+    : S.push ? "An. Dieses Gerät bekommt jeden Tag um " + at + " die Einladung zur Tagesbesprechung." : "Jeden Tag um " + at + " eine Einladung zur Tagesbesprechung auf dieses Gerät.";
+  $("push-hint").hidden = !S.loaded || !S.token || !able || denied || S.push !== false || !!lsGet("fd_push_later");
+}
+async function initPush() {
+  if (!pushAble() || !S.token) return renderPush();
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    S.push = !!sub && Notification.permission === "granted";
+    if (S.push) pushSave(sub).catch(() => {});
+  } catch (e) { S.push = false; }
+  renderPush();
+}
+async function pushOn() {
+  if (S.pushBusy) return;
+  S.pushBusy = true; renderPush();
+  try {
+    if (await Notification.requestPermission() !== "granted") { toast("Ohne Erlaubnis kommt keine Mitteilung."); return; }
+    const key = pushKey((await (await fetch(PUSH_URL)).json()).publicKey), reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await pushSave(sub); S.push = true;
+    const r = await (await fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "hello", token: S.token, endpoint: sub.endpoint }) })).json();
+    toast(r.ok ? "Eingeschaltet. Gleich kommt eine Probe-Mitteilung." : "Eingeschaltet, aber die Probe-Mitteilung kam nicht durch.");
+  } catch (e) { toast("Das hat nicht geklappt. Bitte noch einmal."); }
+  finally { S.pushBusy = false; renderPush(); }
+}
+async function pushOff() {
+  try {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (sub) { await rpc("fd_push_delete", { p_endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    S.push = false; lsSet("fd_push_later", "1"); toast("Ausgeschaltet");
+  } catch (e) { toast("Das hat nicht geklappt. Bitte noch einmal."); }
+  renderPush();
+}
+
 /* ---------- Ablauf ---------- */
-function renderAll() { renderNote(); renderHead(); renderHeute(); renderWoche(); renderRoutinen(); renderEinkauf(); renderFamilie(); }
+function renderAll() { renderNote(); renderHead(); renderHeute(); renderWoche(); renderRoutinen(); renderEinkauf(); renderFamilie(); renderPush(); }
 const TABS = ["heute", "woche", "routinen", "einkauf", "familie"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "heute";
@@ -774,7 +826,7 @@ function enter(t) {
   S.token = t; lsSet("fd_token", t);
   const u = new URL(location.href);
   if (u.searchParams.get("f") !== t) { u.searchParams.set("f", t); history.replaceState(null, "", u); }
-  setManifest(); renderAll(); refresh(); connectLive();
+  setManifest(); renderAll(); refresh(); connectLive(); initPush();
 }
 function leave(msg) {
   S.token = ""; lsSet("fd_token", ""); S.family = null; S.tasks = []; S.routines = []; S.shop = []; S.events = []; S.day = null;
@@ -785,6 +837,10 @@ function leave(msg) {
 $("fab").addEventListener("click", () => openSheet({ isNew: true }));
 $("sh-prio").addEventListener("click", () => { S.sheet.prio = !S.sheet.prio; drawSheet(); });
 $("sh-date").addEventListener("change", () => { if (S.sheet) drawSheet(); });
+$("push-on").addEventListener("click", pushOn);
+$("push-hint-on").addEventListener("click", pushOn);
+$("push-off").addEventListener("click", pushOff);
+$("push-later").addEventListener("click", () => { lsSet("fd_push_later", "1"); renderPush(); });
 $("sh-mic").addEventListener("click", () => { if (rec) stopRec(false); else startRec(); });
 $("sh-save").addEventListener("click", saveSheet);
 $("sh-del").addEventListener("click", deleteSheet);
