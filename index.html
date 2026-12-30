@@ -297,6 +297,16 @@ input:focus{border-color:var(--we);outline:0}
 .day header .add svg{width:18px;height:18px}
 .view>*{animation:rise .7s var(--ease) both}
 .view>*:nth-child(2){animation-delay:.07s}.view>*:nth-child(3){animation-delay:.12s}.view>*:nth-child(4){animation-delay:.17s}.view>*:nth-child(5){animation-delay:.22s}
+.row .det{flex-basis:100%;font-size:14px;line-height:1.4;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.row.done .det{display:none}
+.hero .d{font-size:16px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere;margin:-4px 0 14px}
+textarea{font:inherit;color:inherit;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:10px 14px;width:100%;min-height:92px;field-sizing:content;resize:vertical;font-weight:500}
+textarea:focus{border-color:var(--we);outline:0}
+.mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:0;border-radius:16px;background:var(--sun);color:var(--sun-ink);font-weight:600}
+.mic svg{width:22px;height:22px}
+.mic.rec{background:var(--warn);color:#fff}
+.mic:disabled{opacity:.65}
+.ask{background:#FBF0D3;border-radius:14px;padding:10px 14px;font-size:15px}
 @keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 @keyframes pop{from{transform:scale(.55)}to{transform:scale(1)}}
 </style>
@@ -312,7 +322,10 @@ input:focus{border-color:var(--we);outline:0}
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sh-h">
     <h2 id="sh-h">Neue Aufgabe</h2>
+    <button class="mic" id="sh-mic" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg><span id="sh-mic-t" aria-live="polite">Aufgabe einsprechen</span></button>
     <input type="text" class="big-in" id="sh-title" placeholder="Was steht an?" aria-label="Aufgabe" maxlength="140">
+    <textarea id="sh-details" placeholder="Was genau? (optional)" aria-label="Details" maxlength="1500"></textarea>
+    <div class="ask" id="sh-ask" role="status" hidden></div>
     <div class="pick" id="sh-who" role="group" aria-label="Wer macht's?"></div>
     <div id="sh-when" style="display:flex;flex-direction:column;gap:14px">
       <div class="pick" id="sh-day" role="group" aria-label="Wann?"></div>
@@ -456,7 +469,7 @@ function toggleDone(item) {
   return write("t:" + item.id, () => rpc("fd_task_save", { p: item.routineId ? routineBody(item, patch) : Object.assign({ id: item.id }, patch) }));
 }
 const assign = (item, who) => write("t:" + item.id, () => rpc("fd_task_save", { p: item.routineId ? routineBody(item, { who }) : { id: item.id, who } }));
-const addTask = (title, who, date, time, prio) => write("new:" + title, () => rpc("fd_task_save", { p: { title, who: who || "", date, time: time || "", prio: !!prio, createdBy: S.me } }));
+const addTask = (title, details, who, date, time, prio) => write("new:" + title, () => rpc("fd_task_save", { p: { title, details, who: who || "", date, time: time || "", prio: !!prio, createdBy: S.me } }));
 
 /* ---------- Bausteine ---------- */
 function whoPick(el, value, onPick) {
@@ -468,6 +481,7 @@ function row(item, opt) {
   const body = h("button", { class: "body", type: "button", "aria-label": "Ändern: " + item.title, onclick: () => openSheet(item) }, h("span", { class: "ttl", text: item.title }));
   if (item.time && !item.done) body.append(h("span", { class: "chip" + (isLate(item) ? " late" : ""), text: item.time }));
   if (opt.date) body.append(h("span", { class: "chip", text: parse(item.date).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" }) }));
+  if (item.details) body.append(h("span", { class: "det", text: item.details }));
   const side = h("span", { class: "side" });
   if (item.prio && !item.done) side.append(h("span", { class: "star", title: "Wichtig", text: "★" }));
   if (opt.claim && !item.done) for (const m of fam().members) side.append(av(m.id, "", { "aria-label": m.name + " übernimmt: " + item.title, onclick: () => assign(item, m.id) }));
@@ -530,6 +544,7 @@ function renderHero(today, carry) {
   el.replaceChildren(h("div", {},
     h("div", { class: "k", text: late ? "Jetzt dran" : n.kind === "event" ? "Nächster Termin" : "Als Nächstes" }),
     h("div", { class: "t", text: n.title }),
+    n.details ? h("div", { class: "d", text: n.details }) : null,
     h("div", { class: "m" }, av(n.who, "s"), h("span", { text: whoName(n.who) }), n.time ? h("span", { class: "chip", text: n.time + " Uhr" }) : null),
     q[1] ? h("div", { class: "then", text: "Danach: " + q[1].title + (q[1].time ? " · " + q[1].time : "") }) : null));
   if (n.kind === "task") el.append(h("button", { class: "big", type: "button", "aria-label": "Erledigt: " + n.title, onclick: () => toggleDone(n) }, check()));
@@ -645,11 +660,13 @@ function openSheet(item) {
   const routine = !!item.routineId;
   $("sh-h").textContent = item.isNew ? "Neue Aufgabe" : routine ? item.title : "Aufgabe ändern";
   $("sh-title").value = item.title; $("sh-title").hidden = routine;
+  $("sh-details").value = item.details || ""; $("sh-details").hidden = routine;
+  $("sh-ask").hidden = true; S.sheet.voice = !routine && S.voice; drawMic("idle");
   $("sh-date").value = item.date; $("sh-time").value = item.time || "";
   $("sh-when").hidden = routine;
   $("sh-del").hidden = !!item.isNew; $("sh-del").textContent = routine ? "Heute auslassen" : "Löschen";
   drawSheet(); $("sheet").hidden = false;
-  if (!routine) $("sh-title").focus();
+  if (!routine && !(S.voice && matchMedia("(pointer: coarse)").matches)) $("sh-title").focus();
 }
 function drawSheet() {
   whoPick($("sh-who"), S.sheet.who, v => { S.sheet.who = v; drawSheet(); });
@@ -657,14 +674,15 @@ function drawSheet() {
   $("sh-day").replaceChildren(...opts.map(o => h("button", { type: "button", class: "txt", "aria-pressed": String(d === o[0]), text: o[1], onclick: () => { $("sh-date").value = o[0]; drawSheet(); } })));
   $("sh-prio").setAttribute("aria-pressed", String(S.sheet.prio));
 }
-function closeSheet() { $("sheet").hidden = true; S.sheet = null; renderAll(); }
+function closeSheet() { stopRec(true); $("sheet").hidden = true; S.sheet = null; renderAll(); }
 async function saveSheet() {
-  const { item, who, prio } = S.sheet, title = $("sh-title").value.trim(), date = $("sh-date").value || S.today, time = $("sh-time").value;
+  if (S.sheet.mic && S.sheet.mic !== "idle") return toast("Bitte erst die Aufnahme abschließen.");
+  const { item, who, prio } = S.sheet, title = $("sh-title").value.trim(), details = $("sh-details").value.trim(), date = $("sh-date").value || S.today, time = $("sh-time").value;
   let ok;
   if (item.routineId) ok = await assign(item, who);
   else if (!title) { toast("Was steht an?"); $("sh-title").focus(); return; }
-  else if (item.isNew) ok = await addTask(title, who, date, time, prio);
-  else ok = await write("t:" + item.id, () => rpc("fd_task_save", { p: { id: item.id, title, who, date, time, prio } }));
+  else if (item.isNew) ok = await addTask(title, details, who, date, time, prio);
+  else ok = await write("t:" + item.id, () => rpc("fd_task_save", { p: { id: item.id, title, details, who, date, time, prio } }));
   if (ok) closeSheet();
 }
 async function deleteSheet() {
@@ -673,6 +691,65 @@ async function deleteSheet() {
     ? await write("t:" + item.id, () => rpc("fd_task_save", { p: routineBody(item, { skipped: true, done: false, doneBy: "" }) }))
     : await write("t:" + item.id, () => rpc("fd_task_delete", { p_id: item.id }));
   if (ok) closeSheet();
+}
+
+/* ---------- Aufgabe einsprechen ---------- */
+const VOICE_URL = CFG.url + "/functions/v1/voice-task", REC_MAX = 90;
+let rec = null;
+async function checkVoice() {
+  if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  try { S.voice = !!(await (await fetch(VOICE_URL)).json()).ready; } catch (e) {}
+}
+function drawMic(state, sec) {
+  if (!S.sheet) return;
+  S.sheet.mic = state;
+  const b = $("sh-mic");
+  b.hidden = !S.sheet.voice; b.className = "mic" + (state === "rec" ? " rec" : ""); b.disabled = state === "wait" || state === "work";
+  $("sh-mic-t").textContent = state === "rec" ? "Fertig gesprochen · " + Math.floor(sec / 60) + ":" + pad(sec % 60) : state === "work" ? "Ich schreibe es auf …" : state === "wait" ? "Mikrofon startet …" : "Aufgabe einsprechen";
+}
+function stopRec(drop) {
+  const r = rec; if (!r) return;
+  rec = null; clearInterval(r.timer); r.drop = !!drop;
+  if (r.mr.state !== "inactive") r.mr.stop();
+  r.stream.getTracks().forEach(t => t.stop());
+}
+async function startRec() {
+  const sheet = S.sheet; let stream;
+  drawMic("wait");
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { if (S.sheet === sheet) drawMic("idle"); return toast("Kein Zugriff aufs Mikrofon. Bitte in den Einstellungen erlauben."); }
+  if (S.sheet !== sheet) return stream.getTracks().forEach(t => t.stop());
+  try {
+    const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find(t => MediaRecorder.isTypeSupported(t));
+    const mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, type ? { mimeType: type } : {})), parts = [], r = { mr, stream, t0: Date.now() };
+    mr.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    mr.onstop = () => {
+      if (rec === r) stopRec(false);
+      if (!r.drop && S.sheet === sheet) sendRec(new Blob(parts, { type: mr.mimeType || type || "audio/mp4" }), sheet);
+    };
+    mr.start(); rec = r; drawMic("rec", 0);
+    r.timer = setInterval(() => { const s = Math.floor((Date.now() - r.t0) / 1000); if (s >= REC_MAX) stopRec(false); else drawMic("rec", s); }, 250);
+  } catch (e) { stream.getTracks().forEach(t => t.stop()); drawMic("idle"); toast("Die Aufnahme klappt auf diesem Gerät nicht."); }
+}
+const base64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1] || ""); f.onerror = no; f.readAsDataURL(blob); });
+async function sendRec(blob, sheet) {
+  drawMic("work");
+  let t, err = "";
+  try {
+    const r = await fetch(VOICE_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: S.token, me: S.me, today: S.today, mime: blob.type, audio: await base64(blob) }) });
+    t = await r.json(); if (!r.ok) err = t.error || "server";
+  } catch (e) { err = "net"; }
+  if (S.sheet !== sheet) return;
+  drawMic("idle");
+  if (err) return toast(err === "voice_limit" ? "Für heute sind genug Aufnahmen gemacht. Tippen geht weiter." : "Das hat nicht geklappt. Bitte noch einmal sprechen.");
+  if (!t.understood) return toast("Ich habe keine Aufgabe verstanden. Bitte noch einmal.");
+  $("sh-title").value = t.title; $("sh-details").value = t.details;
+  if (t.who) sheet.who = t.who;
+  if (t.date && t.date >= S.today) $("sh-date").value = t.date;
+  if (t.time) $("sh-time").value = t.time;
+  if (t.important) sheet.prio = true;
+  $("sh-ask").textContent = t.question; $("sh-ask").hidden = !t.question;
+  drawSheet();
 }
 
 /* ---------- Ablauf ---------- */
@@ -708,6 +785,7 @@ function leave(msg) {
 $("fab").addEventListener("click", () => openSheet({ isNew: true }));
 $("sh-prio").addEventListener("click", () => { S.sheet.prio = !S.sheet.prio; drawSheet(); });
 $("sh-date").addEventListener("change", () => { if (S.sheet) drawSheet(); });
+$("sh-mic").addEventListener("click", () => { if (rec) stopRec(false); else startRec(); });
 $("sh-save").addEventListener("click", saveSheet);
 $("sh-del").addEventListener("click", deleteSheet);
 $("sh-cancel").addEventListener("click", closeSheet);
@@ -764,7 +842,7 @@ setInterval(() => {
   if (document.visibilityState === "visible") refresh(); else renderHead();
 }, 30000);
 
-route();
+route(); checkVoice();
 {
   const q = new URLSearchParams(location.search).get("f");
   const t = q && /^[a-f0-9]{32}$/.test(q) ? q : lsGet("fd_token");
