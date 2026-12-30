@@ -1,4 +1,4 @@
-// Verschickt die tägliche Einladung zur Tagesbesprechung als Web-Push.
+// Verschickt die tägliche Einladung zur Tagesbesprechung und Hinweise auf zugeteilte Aufgaben als Web-Push.
 // "due" darf jeder auslösen: Was fällig ist, entscheidet allein die Datenbank, und jede Familie wird pro Tag nur einmal vergeben.
 import webpush from "npm:web-push@3.6.7";
 
@@ -66,6 +66,14 @@ Deno.serve(async (req) => {
       if (!s) return json({ error: "unknown_device" }, 404);
       const status = await send(s, "Mitteilungen sind an", `Ab jetzt laden wir euch jeden Tag um ${s.planTime} Uhr zur Tagesbesprechung ein.`);
       return json({ ok: status >= 200 && status < 300, status });
+    }
+    if (b.action === "assigned") {
+      if (!/^[a-f0-9]{32}$/.test(b.token || "") || !/^[a-f0-9-]{36}$/.test(b.id || "")) return json({ error: "bad_request" }, 400);
+      const m = await db("fd_push_notice", { p_token: b.token, p_id: b.id, p_by: String(b.by || "") });
+      if (!m) return json({ sent: 0 });
+      const text = [m.title, [m.day, m.time && m.time + " Uhr"].filter(Boolean).join(", "), m.by && "von " + m.by].filter(Boolean).join(" · ");
+      const res = await Promise.all(m.subs.map((s: Sub) => send(s, m.both ? "Neu für euch beide" : "Neu für dich", text).catch((e) => { console.error(String(e)); return 0; })));
+      return json({ sent: res.filter((s) => s >= 200 && s < 300).length, tried: res.length });
     }
     if (b.action === "due") {
       let sent = 0, failed = 0;
