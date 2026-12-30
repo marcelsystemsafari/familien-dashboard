@@ -124,6 +124,15 @@ ul.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
   <div class="evs" id="evs" hidden></div>
   <div class="lanes" id="lanes"></div>
   <div class="plain" id="carry" hidden></div>
+  <section class="panel zettel" id="zettel" aria-labelledby="zettel-h">
+    <h2 id="zettel-h">Merkzettel</h2>
+    <form class="line" id="park-form" autocomplete="off">
+      <textarea id="park-in" rows="1" placeholder="Noch ohne Termin" aria-label="Gedanke ohne Termin" maxlength="1500" enterkeyhint="done"></textarea>
+      <button class="mic" type="button" data-mic="park-in" aria-label="Einsprechen"></button>
+      <button class="btn dark" type="submit">Merken</button>
+    </form>
+    <ul class="rows" id="park-list"></ul>
+  </section>
   <div class="plan" id="push-hint" hidden><b>Tägliche Einladung</b><span class="sp"></span><button class="btn" id="push-later" type="button">Später</button><button class="btn dark" id="push-hint-on" type="button">Einschalten</button></div>
 </section>
 
@@ -164,8 +173,10 @@ input:focus{border-color:var(--we);outline:0}
 <section class="view" id="v-routinen" hidden>
   <div class="plain"><ul class="rows" id="rt-list"></ul></div>
   <form class="panel" id="rt-form" autocomplete="off">
-    <h2>Neue Routine</h2>
+    <h2 id="rt-h">Neue Routine</h2>
     <input type="text" id="rt-title" placeholder="z. B. Müll rausstellen" aria-label="Routine" maxlength="140">
+    <div class="pick" id="rt-rhythm" role="group" aria-label="Wie oft?"></div>
+    <select id="rt-month" aria-label="Tag im Monat" hidden></select>
     <div class="days" id="rt-days" role="group" aria-label="Wochentage">
       <label><input type="checkbox" id="rt-d1" value="1"><span>Mo</span></label>
       <label><input type="checkbox" id="rt-d2" value="2"><span>Di</span></label>
@@ -176,7 +187,7 @@ input:focus{border-color:var(--we);outline:0}
       <label><input type="checkbox" id="rt-d0" value="0"><span>So</span></label>
     </div>
     <div class="pick" id="rt-who" role="group" aria-label="Wer macht's?"></div>
-    <div class="line"><input type="time" id="rt-time" aria-label="Uhrzeit, optional"><button class="btn dark" type="submit">Anlegen</button></div>
+    <div class="line"><input type="time" id="rt-time" aria-label="Uhrzeit, optional"><button class="btn" id="rt-cancel" type="button" hidden>Abbrechen</button><button class="btn dark" id="rt-save" type="submit">Anlegen</button></div>
   </form>
 </section>
 
@@ -308,6 +319,20 @@ input:focus{border-color:var(--we);outline:0}
 .hero .d{font-size:16px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere;margin:-4px 0 14px}
 textarea{font:inherit;color:inherit;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:10px 14px;width:100%;min-height:92px;field-sizing:content;resize:vertical;font-weight:500}
 textarea:focus{border-color:var(--we);outline:0}
+.zettel{gap:10px}
+.zettel textarea{min-height:48px;resize:none;padding:11px 14px}
+.zettel .line{flex-wrap:wrap;justify-content:flex-end}
+.zettel .line textarea{flex:1 1 100%}
+#rt-form .line{flex-wrap:wrap}
+#rt-form .line input{flex:1 1 130px}
+.mic{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--soft);display:grid;place-items:center;padding:0}
+.mic svg{width:22px;height:22px}
+.mic.on{background:var(--warn);color:#fff}
+.ask-line{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ask-line .mic{width:40px;height:40px;margin-top:-6px}
+select{font:inherit;font-weight:700;color:inherit;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:10px 14px;min-height:48px;width:100%}
+select:focus{border-color:var(--we);outline:0}
+button.chip{border:0;min-height:32px}
 .ask{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .ask span{background:#FBF0D3;color:#6B4A00;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600}
 @keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
@@ -327,7 +352,7 @@ textarea:focus{border-color:var(--we);outline:0}
     <h2 id="sh-h">Neue Aufgabe</h2>
     <input type="text" class="big-in" id="sh-title" placeholder="Was steht an?" aria-label="Aufgabe" maxlength="140">
     <div id="sh-what">
-      <label class="ask" for="sh-details"><span>Was genau?</span><span>Bis wann?</span><span>Wann ist es fertig?</span></label>
+      <div class="ask-line"><label class="ask" for="sh-details"><span>Was genau?</span><span>Bis wann?</span><span>Wann ist es fertig?</span></label><button class="mic" type="button" data-mic="sh-details" aria-label="Einsprechen"></button></div>
       <textarea id="sh-details" placeholder="Tippen oder diktieren" maxlength="1500"></textarea>
     </div>
     <div class="pick" id="sh-who" role="group" aria-label="Wer macht's?"></div>
@@ -449,19 +474,49 @@ function cmp(a, b) {
   if (!!a.prio !== !!b.prio) return a.prio ? -1 : 1;
   return String(a.title).localeCompare(String(b.title), "de");
 }
+const lastDay = d => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+/* Monatsregel: d15 = am 15., d31 = letzter Tag, w1-5 = erster Freitag, w5-5 = letzter Freitag */
+function routineOn(r, date) {
+  const d = parse(date), n = d.getDate(), last = lastDay(d);
+  if (!r.month) return Array.isArray(r.days) && r.days.includes(d.getDay());
+  if (r.month[0] === "d") return n === Math.min(Number(r.month.slice(1)), last);
+  const w = Number(r.month[1]);
+  return d.getDay() === Number(r.month[3]) && (w === 5 ? n + 7 > last : Math.ceil(n / 7) === w);
+}
+const ORD = ["", "ersten", "zweiten", "dritten", "vierten", "letzten"], WDL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const monthText = m => m[0] === "d" ? (m === "d31" ? "am letzten Tag" : "am " + m.slice(1) + ".") : "am " + ORD[m[1]] + " " + WDL[m[3]];
+function routineItem(r, date, inst) {
+  return { id: "r-" + r.id + "-" + date, routineId: r.id, date, title: r.title, who: inst ? (inst.who || "") : (r.who || ""), time: r.time || "", done: inst ? !!inst.done : false, prio: false };
+}
 function itemsFor(date) {
   const byId = new Map(S.tasks.map(t => [t.id, t]));
   const out = S.tasks.filter(t => t.date === date && !t.routineId);
-  const wd = parse(date).getDay();
   for (const r of S.routines) {
-    if (r.active === false || !Array.isArray(r.days) || !r.days.includes(wd)) continue;
+    if (r.active === false || !routineOn(r, date)) continue;
     const id = "r-" + r.id + "-" + date, inst = byId.get(id);
     if (inst && inst.skipped) continue;
-    out.push({ id, routineId: r.id, date, title: r.title, who: inst ? (inst.who || "") : (r.who || ""), time: r.time || "", done: inst ? !!inst.done : false, prio: false });
+    out.push(routineItem(r, date, inst));
   }
   return out.sort(cmp);
 }
-const carryOver = () => S.tasks.filter(t => !t.routineId && !t.done && t.date && t.date < S.today).sort((a, b) => a.date < b.date ? 1 : -1);
+/* Eine verpasste Monatsroutine bleibt offen stehen, sonst wäre sie bis zum nächsten Monat weg. */
+function missedMonthly() {
+  const out = [];
+  for (const r of S.routines) {
+    if (!r.month || r.active === false) continue;
+    for (let i = 1; i <= 35; i++) {
+      const d = addDays(S.today, -i);
+      if (r.since && d < r.since) break;
+      if (!routineOn(r, d)) continue;
+      const inst = S.tasks.find(t => t.id === "r-" + r.id + "-" + d);
+      if (!inst || (!inst.done && !inst.skipped)) out.push(routineItem(r, d, inst));
+      break;
+    }
+  }
+  return out;
+}
+const carryOver = () => [...S.tasks.filter(t => !t.routineId && !t.done && t.date && t.date < S.today), ...missedMonthly()].sort((a, b) => a.date < b.date ? 1 : -1);
+const parked = () => S.tasks.filter(t => !t.routineId && !t.date).sort(cmp);
 const isLate = t => !t.done && t.time && t.date === S.today && t.time <= nowHM();
 const routineBody = (item, more) => Object.assign({ routineId: item.routineId, date: item.date, title: item.title, who: item.who || "", time: item.time || "", done: !!item.done, doneBy: item.doneBy || "", skipped: false }, more);
 function toggleDone(item) {
@@ -473,7 +528,7 @@ function toggleDone(item) {
   return write("t:" + item.id, () => rpc("fd_task_save", { p: item.routineId ? routineBody(item, patch) : Object.assign({ id: item.id }, patch) }));
 }
 const assign = (item, who) => write("t:" + item.id, () => rpc("fd_task_save", { p: item.routineId ? routineBody(item, { who }) : { id: item.id, who } }));
-const addTask = (title, details, who, date, time, prio) => write("new:" + title, () => rpc("fd_task_save", { p: { title, details, who: who || "", date, time: time || "", prio: !!prio, createdBy: S.me } }));
+const addTask = (title, details, who, date, time, prio) => write("new:" + title, () => rpc("fd_task_save", { p: { title, details, who: who || "", date, parked: !date, time: time || "", prio: !!prio, createdBy: S.me } }));
 
 /* ---------- Bausteine ---------- */
 function whoPick(el, value, onPick) {
@@ -540,7 +595,7 @@ function renderHero(today, carry) {
     const any = today.length > 0;
     el.className = "hero free";
     el.replaceChildren(h("div", {}, h("div", { class: "k", text: "Heute" }), h("div", { class: "t", text: any ? "Alles geschafft" : "Heute ist noch frei" }),
-      h("div", { class: "m", text: any ? "Genießt den Rest vom Tag." : carry.length ? carry.length + (carry.length === 1 ? " Aufgabe" : " Aufgaben") + " von gestern warten unten." : "Mit dem Plus kommt die erste Aufgabe dazu." })));
+      h("div", { class: "m", text: any ? "Genießt den Rest vom Tag." : carry.length ? carry.length + (carry.length === 1 ? " Aufgabe" : " Aufgaben") + " von vorher " + (carry.length === 1 ? "wartet" : "warten") + " unten." : "Mit dem Plus kommt die erste Aufgabe dazu." })));
     return;
   }
   const late = n.kind === "task" && isLate(n);
@@ -556,11 +611,12 @@ function renderHero(today, carry) {
 function renderHeute() {
   const today = itemsFor(S.today), carry = carryOver(), f = fam();
   renderHero(today, carry);
-  const free = today.filter(t => !t.who && !t.done), planned = S.day && S.day.plannedAt, plan = $("plan");
+  const free = today.filter(t => !t.who && !t.done), planned = S.day && S.day.plannedAt, plan = $("plan"), park = parked(), waiting = park.filter(t => !t.done).length;
   plan.hidden = !S.loaded || !!planned || !S.token;
   if (!plan.hidden) plan.replaceChildren(...[h("b", { text: "Tagesbesprechung" }), h("span", { class: "chip", text: (f.planTime || "10:30") + " Uhr" }),
-    carry.length ? h("span", { class: "chip sun", text: carry.length + " von gestern" }) : null,
+    carry.length ? h("span", { class: "chip sun", text: carry.length + " von vorher" }) : null,
     free.length ? h("span", { class: "chip sun", text: free.length + " noch frei" }) : null,
+    waiting ? h("button", { class: "chip", type: "button", text: waiting + " auf dem Merkzettel", onclick: () => $("zettel").scrollIntoView({ behavior: "smooth", block: "center" }) }) : null,
     h("span", { class: "sp" }),
     h("button", { class: "btn dark", type: "button", text: "Plan steht", onclick: () => write("day", () => rpc("fd_day_set", { p_date: S.today, p_planned: true, p_by: S.me })) })].filter(Boolean));
   const ev = S.events.filter(e => e.date === S.today).sort((a, b) => (a.time || "").localeCompare(b.time || "")), evs = $("evs");
@@ -580,8 +636,21 @@ function renderHeute() {
   if (both.length) lanes.push(lane("", "both", "Wir beide", both, {}, ""));
   $("lanes").replaceChildren(...lanes);
   const c = $("carry"); c.hidden = !carry.length;
-  if (carry.length) c.replaceChildren(h("h2", { class: "sec", text: "Von gestern übrig" }),
-    h("ul", { class: "rows" }, carry.map(t => row(t, { date: true, who: true, extra: h("button", { class: "btn s sun", type: "button", text: "Heute", "aria-label": "Auf heute legen: " + t.title, onclick: () => write("t:" + t.id, () => rpc("fd_task_save", { p: { id: t.id, date: S.today } })) }) }))));
+  if (carry.length) c.replaceChildren(h("h2", { class: "sec", text: "Noch offen" }),
+    h("ul", { class: "rows" }, carry.map(t => row(t, { date: true, who: true, extra: t.routineId ? null : h("button", { class: "btn s sun", type: "button", text: "Heute", "aria-label": "Auf heute legen: " + t.title, onclick: () => write("t:" + t.id, () => rpc("fd_task_save", { p: { id: t.id, date: S.today } })) }) }))));
+}
+
+function renderZettel() {
+  $("zettel").hidden = !S.token || !S.loaded;
+  $("park-list").replaceChildren(...parked().map(t => row(t, { who: !!t.who, extra: t.done ? null : h("button", { class: "btn s sun", type: "button", text: "Planen", "aria-label": "Tag festlegen: " + t.title, onclick: () => openSheet(t) }) })));
+}
+/* Lange Gedanken: erster Satz wird Titel, der ganze Text bleibt in den Details. */
+function splitThought(text) {
+  if (text.length <= 80) return { title: text.replace(/\s+/g, " "), details: "" };
+  let t = text.split(/[.!?\n]/)[0].trim();
+  if (!t) t = text;
+  if (t.length > 80) t = t.slice(0, 78).replace(/\s+\S*$/, "") + " …";
+  return { title: t, details: text };
 }
 
 /* ---------- Woche ---------- */
@@ -600,7 +669,17 @@ function renderWoche() {
 }
 
 /* ---------- Routinen ---------- */
+function resetRoutine(r) {
+  S.rtEdit = r ? r.id : ""; S.rtMonthly = !!(r && r.month); S.rtWho = r ? r.who || "" : "";
+  $("rt-title").value = r ? r.title : ""; $("rt-time").value = r ? r.time || "" : ""; $("rt-month").value = r && r.month || "d1";
+  document.querySelectorAll("#rt-days input").forEach(c => { c.checked = !!r && (r.days || []).includes(Number(c.value)); });
+  renderRoutinen();
+  if (r) $("rt-form").scrollIntoView({ behavior: "smooth", block: "center" });
+}
 function renderRoutinen() {
+  $("rt-h").textContent = S.rtEdit ? "Routine ändern" : "Neue Routine"; $("rt-save").textContent = S.rtEdit ? "Speichern" : "Anlegen"; $("rt-cancel").hidden = !S.rtEdit;
+  $("rt-rhythm").replaceChildren(...[[false, "Jede Woche"], [true, "Jeden Monat"]].map(o => h("button", { type: "button", class: "txt", "aria-pressed": String(!!S.rtMonthly === o[0]), text: o[1], onclick: () => { S.rtMonthly = o[0]; renderRoutinen(); } })));
+  $("rt-month").hidden = !S.rtMonthly; $("rt-days").hidden = !!S.rtMonthly;
   whoPick($("rt-who"), S.rtWho, v => { S.rtWho = v; renderRoutinen(); });
   const order = [1, 2, 3, 4, 5, 6, 0], el = $("rt-list");
   if (!S.routines.length) { el.replaceChildren(h("li", { class: "empty", text: "Noch keine Routine. Müll, Wäsche, Blumen gießen?" })); return; }
@@ -608,10 +687,10 @@ function renderRoutinen() {
     const paused = r.active === false;
     return h("li", { class: "row" + (paused ? " paused" : ""), style: "padding:8px 6px 8px 14px;gap:10px" },
       av(r.who, "s"),
-      h("span", { class: "body", style: "flex-direction:column;align-items:flex-start;padding:0" }, h("span", { class: "ttl", text: r.title + (r.time ? " · " + r.time : "") }),
-        h("span", { class: "dots", "aria-label": order.filter(d => (r.days || []).includes(d)).map(d => WD[d]).join(", ") }, order.map(d => h("span", { class: (r.days || []).includes(d) ? "on" : "", text: WD[d][0] })))),
+      h("button", { class: "body", type: "button", "aria-label": "Ändern: " + r.title, onclick: () => resetRoutine(r), style: "flex-direction:column;align-items:flex-start;padding:0" }, h("span", { class: "ttl", text: r.title + (r.time ? " · " + r.time : "") }),
+        r.month ? h("span", { class: "chip", text: "Monatlich " + monthText(r.month) }) : h("span", { class: "dots", "aria-label": order.filter(d => (r.days || []).includes(d)).map(d => WD[d]).join(", ") }, order.map(d => h("span", { class: (r.days || []).includes(d) ? "on" : "", text: WD[d][0] })))),
       h("button", { class: "icon", type: "button", "aria-label": (paused ? "Fortsetzen: " : "Pausieren: ") + r.title, text: paused ? "▶" : "❙❙", onclick: () => write("r:" + r.id, () => rpc("fd_routine_save", { p: { id: r.id, active: paused } })) }),
-      h("button", { class: "icon", type: "button", "aria-label": "Löschen: " + r.title, text: "✕", onclick: () => write("r:" + r.id, () => rpc("fd_routine_delete", { p_id: r.id })) }));
+      h("button", { class: "icon", type: "button", "aria-label": "Löschen: " + r.title, text: "✕", onclick: () => { if (S.rtEdit === r.id) resetRoutine(null); write("r:" + r.id, () => rpc("fd_routine_delete", { p_id: r.id })); } }));
   }));
 }
 
@@ -662,30 +741,31 @@ function openSheet(item) {
   item = Object.assign({ title: "", who: S.me || "", date: S.today, time: "", prio: false }, item);
   S.sheet = { item, who: item.who || "", prio: !!item.prio };
   const routine = !!item.routineId;
-  $("sh-h").textContent = item.isNew ? "Neue Aufgabe" : routine ? item.title : "Aufgabe ändern";
+  $("sh-h").textContent = !item.isNew && !routine && !item.date ? "Wann machen wir das?" : item.isNew ? "Neue Aufgabe" : routine ? item.title : "Aufgabe ändern";
   $("sh-title").value = item.title; $("sh-title").hidden = routine;
   $("sh-details").value = item.details || ""; $("sh-what").hidden = routine;
-  $("sh-date").value = item.date; $("sh-time").value = item.time || "";
+  $("sh-date").value = item.date || ""; $("sh-time").value = item.time || "";
   $("sh-when").hidden = routine;
-  $("sh-del").hidden = !!item.isNew; $("sh-del").textContent = routine ? "Heute auslassen" : "Löschen";
+  $("sh-del").hidden = !!item.isNew; $("sh-del").textContent = routine ? (item.date === S.today ? "Heute auslassen" : "Diesmal auslassen") : "Löschen";
   drawSheet(); $("sheet").hidden = false;
-  if (!routine) $("sh-title").focus();
+  if (!routine && item.date) $("sh-title").focus();
 }
 function drawSheet() {
   whoPick($("sh-who"), S.sheet.who, v => { S.sheet.who = v; drawSheet(); });
-  const d = $("sh-date").value, opts = [[S.today, "Heute"], [addDays(S.today, 1), "Morgen"]];
+  const d = $("sh-date").value, opts = [[S.today, "Heute"], [addDays(S.today, 1), "Morgen"], ["", "Merkzettel"]];
+  $("sh-time").hidden = !d;
   $("sh-day").replaceChildren(...opts.map(o => h("button", { type: "button", class: "txt", "aria-pressed": String(d === o[0]), text: o[1], onclick: () => { $("sh-date").value = o[0]; drawSheet(); } })));
   $("sh-prio").setAttribute("aria-pressed", String(S.sheet.prio));
 }
-function closeSheet() { $("sheet").hidden = true; S.sheet = null; renderAll(); }
+function closeSheet() { stopMic(); $("sheet").hidden = true; S.sheet = null; renderAll(); }
 async function saveSheet() {
-  const { item, who, prio } = S.sheet, title = $("sh-title").value.trim(), details = $("sh-details").value.trim(), date = $("sh-date").value || S.today, time = $("sh-time").value;
+  const { item, who, prio } = S.sheet, title = $("sh-title").value.trim(), details = $("sh-details").value.trim(), date = $("sh-date").value || null, time = date ? $("sh-time").value : "";
   let ok;
   if (item.routineId) ok = await assign(item, who);
   else if (!title) { toast("Was steht an?"); $("sh-title").focus(); return; }
   else if (item.isNew) ok = await addTask(title, details, who, date, time, prio);
-  else ok = await write("t:" + item.id, () => rpc("fd_task_save", { p: { id: item.id, title, details, who, date, time, prio } }));
-  if (ok) closeSheet();
+  else ok = await write("t:" + item.id, () => rpc("fd_task_save", { p: { id: item.id, title, details, who, date, parked: !date, time, prio } }));
+  if (ok) { closeSheet(); if (!item.routineId && !date && (item.isNew || item.date)) toast("Liegt auf dem Merkzettel."); }
 }
 async function deleteSheet() {
   const { item } = S.sheet;
@@ -693,6 +773,28 @@ async function deleteSheet() {
     ? await write("t:" + item.id, () => rpc("fd_task_save", { p: routineBody(item, { skipped: true, done: false, doneBy: "" }) }))
     : await write("t:" + item.id, () => rpc("fd_task_delete", { p_id: item.id }));
   if (ok) closeSheet();
+}
+
+/* ---------- Einsprechen (Spracherkennung des Handys, kostenlos) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let mic = null, micOff = false;
+function stopMic() { if (mic) { const m = mic; mic = null; m.btn.classList.remove("on"); try { m.sr.abort(); } catch (e) {} } }
+function micTap(btn) {
+  const el = $(btn.dataset.mic);
+  if (mic) { const same = mic.btn === btn; if (same) { mic.sr.stop(); return; } stopMic(); }
+  /* Als App auf dem iPhone gibt es keine Spracherkennung für Webseiten, dort hilft das Mikrofon der Tastatur. */
+  if (!SR || micOff || (IOS && standalone())) { el.focus(); return toast("Tippt jetzt auf das Mikrofon eurer Tastatur."); }
+  const sr = new SR(), base = el.value.trim(), m = mic = { sr, btn };
+  sr.lang = "de-DE"; sr.interimResults = true; sr.continuous = false;
+  sr.onresult = e => { if (mic !== m) return; const t = [...e.results].map(x => x[0].transcript).join(" ").replace(/\s+/g, " ").trim(); el.value = ((base ? base + " " : "") + t).slice(0, 1500); };
+  sr.onerror = e => {
+    if (mic !== m || e.error === "aborted") return;
+    if (e.error === "no-speech") toast("Ich habe nichts gehört.");
+    else if (e.error === "not-allowed") toast("Bitte das Mikrofon für diese App erlauben.");
+    else { micOff = true; el.focus(); toast("Hier klappt es nur über das Mikrofon eurer Tastatur."); }
+  };
+  sr.onend = () => { if (mic === m) { mic = null; btn.classList.remove("on"); } };
+  try { sr.start(); btn.classList.add("on"); } catch (e) { mic = null; toast("Das hat nicht geklappt. Bitte noch einmal."); }
 }
 
 /* ---------- Mitteilungen ---------- */
@@ -742,7 +844,7 @@ async function pushOff() {
 }
 
 /* ---------- Ablauf ---------- */
-function renderAll() { renderNote(); renderHead(); renderHeute(); renderWoche(); renderRoutinen(); renderEinkauf(); renderFamilie(); renderPush(); }
+function renderAll() { renderNote(); renderHead(); renderHeute(); renderZettel(); renderWoche(); renderRoutinen(); renderEinkauf(); renderFamilie(); renderPush(); }
 const TABS = ["heute", "woche", "routinen", "einkauf", "familie"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "heute";
@@ -774,6 +876,20 @@ function leave(msg) {
 $("fab").addEventListener("click", () => openSheet({ isNew: true }));
 $("sh-prio").addEventListener("click", () => { S.sheet.prio = !S.sheet.prio; drawSheet(); });
 $("sh-date").addEventListener("change", () => { if (S.sheet) drawSheet(); });
+document.querySelectorAll("[data-mic]").forEach(b => {
+  b.append(icon("M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.500 6.500 0 0 0 13 0M12 17.500V21", "currentColor", "2.2"));
+  b.addEventListener("click", () => micTap(b));
+});
+$("park-in").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("park-form").requestSubmit(); } });
+$("park-form").addEventListener("submit", async e => {
+  e.preventDefault(); stopMic();
+  const i = $("park-in"), text = i.value.trim(); if (!text) return i.focus();
+  const { title, details } = splitThought(text);
+  if (await addTask(title, details, "", null, "", false)) { if (i.value.trim() === text) i.value = ""; }
+});
+$("rt-month").append(h("optgroup", { label: "Fester Tag" }, Array.from({ length: 31 }, (_, k) => h("option", { value: "d" + (k + 1), text: "Immer " + monthText("d" + (k + 1)) }))),
+  h("optgroup", { label: "Wochentag" }, [1, 2, 3, 4, 5].flatMap(w => [1, 2, 3, 4, 5, 6, 0].map(d => h("option", { value: "w" + w + "-" + d, text: "Immer " + monthText("w" + w + "-" + d) })))));
+$("rt-cancel").addEventListener("click", () => resetRoutine(null));
 $("push-on").addEventListener("click", pushOn);
 $("push-hint-on").addEventListener("click", pushOn);
 $("push-off").addEventListener("click", pushOff);
@@ -790,12 +906,13 @@ $("shop-form").addEventListener("submit", async e => {
 $("shop-clear").addEventListener("click", () => write("shop-clear", () => rpc("fd_shop_clear")));
 $("rt-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const title = $("rt-title").value.trim(), days = [...document.querySelectorAll("#rt-days input:checked")].map(c => Number(c.value));
+  const title = $("rt-title").value.trim(), month = S.rtMonthly ? $("rt-month").value : "", id = S.rtEdit;
+  const days = month ? [] : [...document.querySelectorAll("#rt-days input:checked")].map(c => Number(c.value));
   if (!title) return toast("Was steht regelmäßig an?");
-  if (!days.length) return toast("Bitte mindestens einen Tag antippen.");
-  if (await write("rt:" + title, () => rpc("fd_routine_save", { p: { title, days, who: S.rtWho, time: $("rt-time").value || "" } }))) {
-    $("rt-title").value = ""; $("rt-time").value = ""; document.querySelectorAll("#rt-days input").forEach(c => { c.checked = false; });
-  }
+  if (!month && !days.length) return toast("Bitte mindestens einen Tag antippen.");
+  const p = { title, days, month, who: S.rtWho, time: $("rt-time").value || "" };
+  if (id) p.id = id;
+  if (await write("rt:" + (id || title), () => rpc("fd_routine_save", { p }))) resetRoutine(null);
 });
 for (const id of ["fam-n", "fam-a", "fam-b", "fam-plan"]) $(id).addEventListener("input", e => { e.target.dataset.dirty = "1"; });
 $("fam-form").addEventListener("submit", async e => {
