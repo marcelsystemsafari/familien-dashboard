@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F2EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Familie">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Familien-Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Eine helle, warme Welt. Idee: oben eine Sonnenkarte "Als Nächstes", darunter je Person eine Bahn. Navigation als runde Leiste unten. */
+:root{color-scheme:light;--bg:#F4F2EC;--card:#FFFFFF;--soft:#ECE9E1;--ink:#14161A;--muted:#6E727A;--line:#E2DFD6;--sun:#F2B632;--sun-ink:#2A1E00;--pa:#1E7F78;--pb:#C4556A;--we:#4A4F63;--warn:#C2412D;--ok:#2F8F63;--display:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--body:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--card-shadow:0 1px 2px rgba(20,22,26,.04),0 10px 28px rgba(20,22,26,.06);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--body);letter-spacing:-.01em;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-variant-numeric:tabular-nums}
+::selection{background:rgba(242,182,50,.35)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--we);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:920px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) calc(130px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font:700 clamp(22px,5.5vw,30px)/1.1 var(--display);margin:0;letter-spacing:-.01em}
+.top .right{display:flex;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:800;white-space:nowrap}
+.chip.ok{background:#DDF3E6;color:#1E7A4C}
+.chip.sun{background:var(--sun);color:var(--sun-ink)}
+.chip.late{background:#FCE0DA;color:var(--warn)}
+.av{flex:none;display:inline-grid;place-items:center;border-radius:50%;color:#fff;font:700 15px/1 var(--display);width:36px;height:36px;background:var(--muted);border:0;padding:0}
+.av.a{background:var(--pa)}.av.b{background:var(--pb)}.av.both{background:linear-gradient(135deg,var(--pa) 0 50%,var(--pb) 50% 100%)}
+.av.none{background:transparent;color:var(--muted);border:2px dashed var(--muted)}
+.av.s{width:28px;height:28px;font-size:13px}.av.l{width:52px;height:52px;font-size:24px}
+.note{background:var(--card);border-radius:16px;padding:12px 16px;border:2px solid var(--sun)}
+</style>
+<header class="fam" id="fam">
+  <svg class="fam-art" id="fam-art" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B6F6A"/><stop offset=".62" stop-color="#E9A65A"/><stop offset="1" stop-color="#F2C46A"/></linearGradient></defs>
+    <rect width="800" height="320" fill="url(#sky)"/>
+    <circle cx="610" cy="188" r="64" fill="#FBE3A6"/>
+    <path d="M0 232c120-58 230-62 340-22s250 40 460-34v144H0z" fill="#3E7F6C"/>
+    <path d="M0 268c150-44 300-40 420-10s240 26 380-18v80H0z" fill="#255B50"/>
+    <g transform="translate(470 170)"><path d="M0 46 46 8l46 38v58H0z" fill="#F7F1E3"/><path d="M-8 48 46 2l54 46" fill="none" stroke="#C4556A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><rect x="37" y="66" width="20" height="38" rx="3" fill="#255B50"/><rect x="14" y="56" width="15" height="15" rx="2" fill="#F2B632"/><rect x="65" y="56" width="15" height="15" rx="2" fill="#F2B632"/></g>
+    <g fill="#1B463E"><circle cx="410" cy="232" r="24"/><rect x="406" y="240" width="8" height="34" rx="3"/><circle cx="596" cy="236" r="18"/><rect x="593" y="244" width="6" height="28" rx="3"/></g>
+  </svg>
+  <img class="fam-img" id="fam-img" alt="" hidden>
+  <div class="fam-scrim"></div>
+  <div class="fam-top">
+    <span class="eyebrow" id="h-wd">Heute</span>
+    <span class="right"><span class="clock" id="h-clock"></span><span class="chip" id="h-status" hidden></span><a href="#familie" id="h-me" aria-label="Familie und Einstellungen" style="text-decoration:none"></a></span>
+  </div>
+  <div class="fam-bottom">
+    <div><div class="fam-k">Das sind wir</div><h1 id="fam-name">Unsere Familie</h1></div>
+    <div class="fam-avs" id="fam-avs"></div>
+  </div>
+</header>
+<div class="note" id="note" hidden></div>
+
+<style>
+.view{display:flex;flex-direction:column;gap:18px}
+.hero{background:var(--ink);color:#fff;border-radius:22px;padding:22px 20px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;min-height:150px}
+.hero.late{background:#A8321F}
+.hero.free{background:#1F6E49}
+.hero .k{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sun)}
+.hero.late .k,.hero.free .k{color:#fff;opacity:.85}
+.hero .t{font:700 clamp(24px,6vw,34px)/1.12 var(--display);letter-spacing:-.01em;margin:6px 0 12px;overflow-wrap:anywhere;text-wrap:balance}
+.hero .m{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}
+.hero .then{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:15px;opacity:.8}
+.big{width:68px;height:68px;border-radius:50%;border:0;background:var(--sun);display:grid;place-items:center}
+.big:active{transform:scale(.96)}
+.big svg{width:30px;height:30px;stroke:var(--sun-ink)}
+.plan{background:var(--card);border-radius:22px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;border:2px dashed var(--sun)}
+.plan b{font:700 18px var(--display)}
+.plan .sp{flex:1}
+.btn{border:0;background:var(--soft);border-radius:999px;padding:10px 18px;font-weight:800;min-height:44px}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.sun{background:var(--sun);color:var(--sun-ink)}
+.btn.s{min-height:36px;padding:6px 14px;font-size:14px}
+.btn.red{color:var(--warn)}
+.evs{display:flex;flex-wrap:wrap;gap:8px}
+.lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;align-items:start}
+.lane{background:var(--card);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lane.free{background:transparent;border:2px dashed var(--sun);}
+.lane header{display:flex;align-items:center;gap:10px}
+.lane h2{font:700 20px/1 var(--display);margin:0}
+.lane .cnt{margin-left:auto;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--we);transition:width .3s}
+.lane.a .bar i{background:var(--pa)}.lane.b .bar i{background:var(--pb)}
+ul.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:4px;background:var(--bg);border-radius:16px;min-height:54px}
+.lane.free .row,.plain .row{background:var(--card)}
+.row .chk{flex:none;width:54px;height:54px;border:0;background:transparent;display:grid;place-items:center}
+.row .chk i{width:28px;height:28px;border-radius:50%;border:3px solid var(--we);display:grid;place-items:center}
+.row.w-a .chk i{border-color:var(--pa)}.row.w-b .chk i{border-color:var(--pb)}.row.w-none .chk i{border-color:var(--muted);border-style:dashed}
+.row .chk svg{width:16px;height:16px;opacity:0}
+.row.done .chk i{background:var(--ok);border-color:var(--ok);border-style:solid}
+.row.done .chk svg{opacity:1}
+.row .body{flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:8px 4px 8px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.row .ttl{font-weight:800;overflow-wrap:anywhere}
+.row.done .ttl{text-decoration:line-through;color:var(--muted);font-weight:700}
+.row .side{display:flex;align-items:center;gap:6px;padding-right:10px}
+.star{color:#E09A00;font-size:18px;line-height:1}
+.empty{color:var(--muted);padding:6px 4px;font-size:15px}
+.sec{font:600 18px var(--display);margin:0 0 8px}
+</style>
+<main>
+<section class="view" id="v-heute">
+  <div class="hero" id="hero"><div><div class="k">Heute</div><div class="t">Einen Moment …</div></div></div>
+  <div class="plan" id="plan" hidden></div>
+  <div class="evs" id="evs" hidden></div>
+  <div class="lanes" id="lanes"></div>
+  <div class="plain" id="carry" hidden></div>
+</section>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}
+.day{background:var(--card);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.day.today{box-shadow:0 0 0 3px var(--sun)}
+.day header{display:flex;align-items:center;gap:8px}
+.day h2{font:700 19px/1 var(--display);margin:0}
+.day header small{color:var(--muted);font-size:14px}
+.day header .add{margin-left:auto;width:36px;height:36px;border-radius:50%;border:0;background:var(--soft);font:600 22px/1 var(--display)}
+</style>
+<section class="view" id="v-woche" hidden><div class="week" id="week"></div></section>
+
+<style>
+.dots{display:flex;gap:3px}
+.dots span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--soft);color:var(--muted)}
+.dots span.on{background:var(--ink);color:#fff}
+.paused{opacity:.5}
+.icon{width:36px;height:36px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;font-size:18px;color:var(--muted)}
+.panel{background:var(--card);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font:700 20px/1 var(--display);margin:0}
+input[type=text],input[type=date],input[type=time]{background:var(--bg);border:2px solid transparent;border-radius:14px;padding:10px 14px;min-height:48px;width:100%;min-width:0;font-weight:700}
+input:focus{border-color:var(--we);outline:0}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:5px 14px 5px 5px;font-weight:800;min-height:44px}
+.pick button.txt{padding:5px 16px}
+.pick button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days input{position:absolute;opacity:0;pointer-events:none}
+.days span{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--bg);font-weight:800;cursor:pointer}
+.days input:checked+span{background:var(--ink);color:#fff}
+.days input:focus-visible+span{outline:3px solid var(--we);outline-offset:2px}
+.line{display:flex;gap:8px;align-items:center}
+.line>input{flex:1}
+.lbl{font-size:14px;color:var(--muted);font-weight:800;display:block;margin-bottom:6px}
+</style>
+<section class="view" id="v-routinen" hidden>
+  <div class="plain"><ul class="rows" id="rt-list"></ul></div>
+  <form class="panel" id="rt-form" autocomplete="off">
+    <h2>Neue Routine</h2>
+    <input type="text" id="rt-title" placeholder="z. B. Müll rausstellen" aria-label="Routine" maxlength="140">
+    <div class="days" id="rt-days" role="group" aria-label="Wochentage">
+      <label><input type="checkbox" id="rt-d1" value="1"><span>Mo</span></label>
+      <label><input type="checkbox" id="rt-d2" value="2"><span>Di</span></label>
+      <label><input type="checkbox" id="rt-d3" value="3"><span>Mi</span></label>
+      <label><input type="checkbox" id="rt-d4" value="4"><span>Do</span></label>
+      <label><input type="checkbox" id="rt-d5" value="5"><span>Fr</span></label>
+      <label><input type="checkbox" id="rt-d6" value="6"><span>Sa</span></label>
+      <label><input type="checkbox" id="rt-d0" value="0"><span>So</span></label>
+    </div>
+    <div class="pick" id="rt-who" role="group" aria-label="Wer macht's?"></div>
+    <div class="line"><input type="time" id="rt-time" aria-label="Uhrzeit, optional"><button class="btn dark" type="submit">Anlegen</button></div>
+  </form>
+</section>
+
+<section class="view" id="v-einkauf" hidden>
+  <form class="line" id="shop-form" autocomplete="off">
+    <input type="text" id="shop-title" placeholder="Was fehlt?" aria-label="Artikel" maxlength="100" style="background:var(--card)">
+    <button class="btn dark" type="submit">Dazu</button>
+  </form>
+  <div class="plain"><ul class="rows" id="shop-list"></ul></div>
+  <div><button class="btn s" id="shop-clear" hidden>Abgehakte entfernen</button></div>
+</section>
+
+<section class="view" id="v-familie" hidden>
+  <div class="panel" id="pic-panel" hidden>
+    <h2>Unser Bild</h2>
+    <div class="acts"><label class="btn dark" style="display:inline-flex;align-items:center;cursor:pointer">Foto auswählen<input type="file" id="banner-file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="btn red" id="banner-del" type="button" hidden>Bild entfernen</button></div>
+  </div>
+  <div class="panel">
+    <h2>Wer bist du?</h2>
+    <div class="pick" id="me-seg"></div>
+  </div>
+  <div class="panel" id="inv-panel" hidden>
+    <h2>Familie einladen</h2>
+    <input type="text" id="inv-link" readonly aria-label="Einladungslink">
+    <div class="acts"><button class="btn dark" id="inv-copy" type="button">Link kopieren</button><button class="btn" id="inv-share" type="button" hidden>Teilen</button></div>
+    <div class="empty" style="padding:0">Wer diesen Link öffnet, gehört dazu. Gebt ihn nur in der Familie weiter.</div>
+  </div>
+  <div class="panel" id="inst-panel">
+    <h2>Als App aufs Handy</h2>
+    <div class="empty" style="padding:0" id="inst-text"></div>
+  </div>
+  <form class="panel" id="fam-form" autocomplete="off">
+    <h2>Unsere Familie</h2>
+    <input type="text" id="fam-n" placeholder="z. B. Familie Sommer" aria-label="Familienname" maxlength="40">
+    <div class="line"><span class="av a" id="fam-av-a">1</span><input type="text" id="fam-a" placeholder="Name" aria-label="Name Person 1" maxlength="30"></div>
+    <div class="line"><span class="av b" id="fam-av-b">2</span><input type="text" id="fam-b" placeholder="Name" aria-label="Name Person 2" maxlength="30"></div>
+    <div><label class="lbl" for="fam-plan">Tagesbesprechung um</label><div class="line"><input type="time" id="fam-plan" value="10:30"><button class="btn dark" type="submit">Speichern</button></div></div>
+  </form>
+</section>
+</main>
+
+<style>
+.nav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;background:var(--ink);padding:6px;border-radius:999px;z-index:10;box-shadow:0 8px 24px rgba(43,42,76,.3);max-width:calc(100% - 20px)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 12px;border-radius:999px;color:#C9C7E6;text-decoration:none;font-size:11px;font-weight:800;min-width:58px}
+.nav a svg{width:22px;height:22px}
+.nav a[aria-current="page"]{background:var(--sun);color:var(--sun-ink)}
+.fab{position:fixed;right:max(16px,calc(50% - 444px));bottom:calc(92px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:0;background:var(--pb);color:#fff;font:600 36px/1 var(--display);z-index:10;box-shadow:0 6px 0 rgba(160,40,70,.35)}
+.fab:active{transform:translateY(3px)}
+.sheet{position:fixed;inset:0;background:rgba(43,42,76,.5);display:grid;place-items:end center;z-index:20}
+.sheet-card{background:var(--card);width:min(520px,100%);border-radius:28px 28px 0 0;padding:20px 16px 24px;display:flex;flex-direction:column;gap:14px;max-height:94vh;overflow:auto}
+@media (min-width:600px){.sheet{place-items:center}.sheet-card{border-radius:28px}}
+.sheet-card h2{font:700 22px/1.1 var(--display);margin:0}
+.sheet-card .big-in{font:600 20px var(--display);min-height:56px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1}
+.toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;z-index:30;max-width:calc(100% - 32px);text-align:center}
+</style>
+
+<style>
+/* Feinschliff: eine Schriftfamilie, ein Akzent, ein Flächenmaterial, ruhige Bewegung */
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.top h1{font:500 clamp(28px,7vw,40px)/1 var(--display);letter-spacing:-.035em}
+.clock{font-size:15px;font-weight:500;color:var(--muted)}
+.chip{font-weight:600;font-size:13px;letter-spacing:0}
+.hero{border-radius:24px;padding:24px 22px;box-shadow:0 18px 40px rgba(20,22,26,.18)}
+.hero .k{font-size:11px;font-weight:600;letter-spacing:.18em}
+.hero .t{font:500 clamp(28px,7.2vw,46px)/1.04 var(--display);letter-spacing:-.035em;margin:10px 0 14px}
+.hero .m{font-weight:500;font-size:15px}
+.hero .then{font-weight:500;font-size:14px;opacity:.62}
+.big{width:64px;height:64px;transition:transform .2s var(--ease)}
+.big:active{transform:scale(.94)}
+.lane,.day,.panel,.plan,.plain .row,.lane.free .row{box-shadow:var(--card-shadow)}
+.lane.free{box-shadow:none;border:1.5px dashed var(--line)}
+.plan{border:0;border-radius:20px}
+.plan b,.lane h2,.day h2,.panel h2,.sheet-card h2,.sec{font-weight:600;letter-spacing:-.02em}
+.lane h2{font-size:19px}
+.lane .cnt,.day header small{font-size:13px;font-weight:500}
+.bar{height:4px}
+.row{border-radius:14px}
+.row .ttl{font-weight:600}
+.row.done .ttl{font-weight:500}
+.row .chk i{border-width:2px;transition:background .2s,border-color .2s}
+.row.pop .chk i{animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
+.btn{font-weight:600;font-size:15px;transition:transform .15s var(--ease)}
+.btn:active,.pick button:active,.day header .add:active{transform:scale(.97)}
+.pick button{font-weight:600;border-width:1.5px}
+.av{font-weight:600}
+.fab{background:var(--ink);font-weight:400;font-size:32px;box-shadow:0 10px 24px rgba(20,22,26,.28);transition:transform .2s var(--ease)}
+.fab:active{transform:scale(.94)}
+.nav{box-shadow:0 10px 30px rgba(20,22,26,.28)}
+.nav a{font-weight:600;letter-spacing:.01em;transition:background .2s,color .2s}
+.sheet-card .big-in{font:500 20px var(--display);letter-spacing:-.02em}
+.empty{font-weight:500}
+.hero,.hero.late,.hero.free{background:var(--card);color:var(--ink);box-shadow:var(--card-shadow)}
+.hero .k{color:#8A6100}
+.hero.late{box-shadow:inset 5px 0 0 var(--warn),var(--card-shadow)}
+.hero.late .k{color:var(--warn);opacity:1}
+.hero.free .k{color:var(--ok);opacity:1}
+.hero .then{border-top-color:var(--line);opacity:.7}
+.hero .m{color:var(--muted)}
+.fam{position:relative;overflow:hidden;border-radius:26px;min-height:clamp(190px,34vw,270px);display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px 18px;color:#fff;background:#255B50;box-shadow:0 18px 40px rgba(20,22,26,.16);animation:rise .7s var(--ease) both}
+.fam-art,.fam-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fam-scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(14,18,20,.78),rgba(14,18,20,.12) 58%,rgba(14,18,20,.34))}
+.fam-top,.fam-bottom{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fam-bottom{align-items:flex-end}
+.fam .right{display:flex;align-items:center;gap:8px}
+.fam .eyebrow{color:#fff;opacity:.9;margin:0}
+.fam .clock{color:#fff;opacity:.9}
+.fam-k{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--sun)}
+.fam h1{font:500 clamp(30px,8vw,52px)/1 var(--display);letter-spacing:-.035em;margin:6px 0 0;overflow-wrap:anywhere;text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.fam-avs{display:flex;flex:none}
+.fam-avs .av{box-shadow:0 0 0 3px rgba(255,255,255,.92)}
+.fam-avs .av+.av{margin-left:-10px}
+.fam #h-me .av{width:32px;height:32px;font-size:13px;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.fam #h-me .av.none{color:#fff;border-color:#fff}
+.fab{display:grid;place-items:center;padding:0}
+.fab svg{width:26px;height:26px}
+.day header .add{display:grid;place-items:center;padding:0}
+.day header .add svg{width:18px;height:18px}
+.view>*{animation:rise .7s var(--ease) both}
+.view>*:nth-child(2){animation-delay:.07s}.view>*:nth-child(3){animation-delay:.12s}.view>*:nth-child(4){animation-delay:.17s}.view>*:nth-child(5){animation-delay:.22s}
+@keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pop{from{transform:scale(.55)}to{transform:scale(1)}}
+</style>
+<button class="fab" id="fab" type="button" aria-label="Neue Aufgabe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav class="nav" aria-label="Bereiche">
+  <a href="#heute" data-tab="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>Heute</a>
+  <a href="#woche" data-tab="woche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Woche</a>
+  <a href="#einkauf" data-tab="einkauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>Einkauf</a>
+  <a href="#routinen" data-tab="routinen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-4.5L20 8M20 4v4h-4M20 13a8 8 0 0 1-14 4.5L4 16M4 20v-4h4"/></svg>Routinen</a>
+  <a href="#familie" data-tab="familie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.400-7.500 10-7.500 10z"/></svg>Wir</a>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sh-h">
+    <h2 id="sh-h">Neue Aufgabe</h2>
+    <input type="text" class="big-in" id="sh-title" placeholder="Was steht an?" aria-label="Aufgabe" maxlength="140">
+    <div class="pick" id="sh-who" role="group" aria-label="Wer macht's?"></div>
+    <div id="sh-when" style="display:flex;flex-direction:column;gap:14px">
+      <div class="pick" id="sh-day" role="group" aria-label="Wann?"></div>
+      <div class="line"><input type="date" id="sh-date" aria-label="Datum"><input type="time" id="sh-time" aria-label="Uhrzeit, optional"></div>
+      <div class="pick"><button type="button" class="txt" id="sh-prio" aria-pressed="false">★ Wichtig</button></div>
+    </div>
+    <div class="acts">
+      <button class="btn red" id="sh-del" type="button">Löschen</button>
+      <span class="grow"></span>
+      <button class="btn" id="sh-cancel" type="button">Abbrechen</button>
+      <button class="btn dark" id="sh-save" type="button">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="welcome" hidden>
+  <form class="sheet-card" id="wel-form" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="wel-h">
+    <h2 id="wel-h">Schön, dass ihr da seid!</h2>
+    <input type="text" id="wel-n" placeholder="Euer Familienname, z. B. Familie Sommer" aria-label="Familienname" maxlength="40">
+    <div class="line"><span class="av a">1</span><input type="text" id="wel-a" placeholder="Dein Name" aria-label="Dein Name" maxlength="30"></div>
+    <div class="line"><span class="av b">2</span><input type="text" id="wel-b" placeholder="Und wer noch?" aria-label="Name der zweiten Person" maxlength="30"></div>
+    <div class="acts"><span class="grow"></span><button class="btn dark" type="submit">Los geht's</button></div>
+    <div class="lbl" style="margin:8px 0 0">Ihr habt schon einen Einladungslink?</div>
+    <div class="line"><input type="text" id="join-in" placeholder="Link hier einfügen" aria-label="Einladungslink"><button class="btn" id="join-btn" type="button">Beitreten</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+</div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+"use strict";
+const CFG = { url: "https://ulrixpxarmgelxxzgvob.supabase.co", key: "sb_publishable_MsXo7NvmOzXsAIZ-II9pLA_RrbPTqkk" };
+const $ = id => document.getElementById(id);
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (props || {})) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return e;
+}
+function icon(d, stroke, width) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", stroke); s.setAttribute("stroke-width", width); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); s.append(p); return s; }
+const plus = () => icon("M12 5v14M5 12h14", "currentColor", "2.4");
+const check = () => icon("M5 12.5l4.5 4.5L19 7.5", "#fff", "3.5");
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parse = s => new Date(s + "T12:00:00");
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+const S = { token: "", today: ymd(new Date()), tasks: [], routines: [], shop: [], events: [], family: null, day: null, me: lsGet("fd_me"), rtWho: "", loaded: false, offline: false, busy: new Set(), sheet: null, pop: "", banner: "", bannerV: -1 };
+const fam = () => S.family || { members: [{ id: "a", name: "Person 1" }, { id: "b", name: "Person 2" }], planTime: "10:30" };
+const whoName = w => w === "both" ? "Wir beide" : ((fam().members.find(m => m.id === w) || {}).name || "Noch frei");
+const wClass = w => w === "a" ? "w-a" : w === "b" ? "w-b" : w === "both" ? "w-both" : "w-none";
+function av(w, size, props) {
+  const cls = "av " + (w === "a" ? "a" : w === "b" ? "b" : w === "both" ? "both" : "none") + (size ? " " + size : "");
+  const txt = w === "both" ? "♥" : w ? (whoName(w).trim()[0] || "?").toUpperCase() : "?";
+  return h(props ? "button" : "span", Object.assign({ class: cls, text: txt }, props ? Object.assign({ type: "button" }, props) : { "aria-hidden": "true" }));
+}
+
+/* ---------- Verbindung zur Datenbank ---------- */
+async function rpc(fn, args) {
+  const body = Object.assign(fn === "fd_create_family" ? {} : { p_token: S.token }, args || {});
+  const r = await fetch(CFG.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || String(r.status)); }
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+let refreshing = null;
+function refresh() {
+  if (!S.token) return Promise.resolve();
+  if (refreshing) return refreshing;
+  refreshing = rpc("fd_state", { p_today: S.today }).then(st => {
+    S.family = st.family; S.routines = st.routines; S.shop = st.shop; S.events = st.events; S.day = st.day;
+    S.tasks = st.tasks.map(t => t.routineId ? Object.assign(t, { id: "r-" + t.routineId + "-" + t.date }) : t);
+    S.loaded = true; S.offline = false; loadBanner(); renderAll();
+  }).catch(e => {
+    if (String(e.message).includes("unknown_family")) leave("Dieser Link gehört zu keiner Familie.");
+    else { S.offline = true; S.loaded = true; renderAll(); }
+  }).finally(() => { refreshing = null; });
+  return refreshing;
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200); }
+async function write(key, fn) {
+  if (!S.token || S.busy.has(key)) return false;
+  S.busy.add(key);
+  try { await fn(); ping(); if (refreshing) await refreshing; await refresh(); return true; }
+  catch (e) { toast(navigator.onLine === false ? "Keine Verbindung. Bitte gleich noch einmal." : "Das hat nicht geklappt. Bitte noch einmal."); refresh(); return false; }
+  finally { S.busy.delete(key); }
+}
+async function connectLive() {
+  try {
+    if (!window.supabase || !window.crypto || !crypto.subtle) return;
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(S.token)))].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
+    if (!S.sb) S.sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (S.ch) S.sb.removeChannel(S.ch);
+    S.ch = S.sb.channel("fd-" + hash, { config: { broadcast: { self: false } } }).on("broadcast", { event: "c" }, () => refresh()).subscribe();
+  } catch (e) {}
+}
+function ping() { try { if (S.ch) S.ch.send({ type: "broadcast", event: "c", payload: {} }); } catch (e) {} }
+
+/* ---------- Daten ---------- */
+function cmp(a, b) {
+  if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+  const ta = a.time || "99:99", tb = b.time || "99:99";
+  if (ta !== tb) return ta < tb ? -1 : 1;
+  if (!!a.prio !== !!b.prio) return a.prio ? -1 : 1;
+  return String(a.title).localeCompare(String(b.title), "de");
+}
+function itemsFor(date) {
+  const byId = new Map(S.tasks.map(t => [t.id, t]));
+  const out = S.tasks.filter(t => t.date === date && !t.routineId);
+  const wd = parse(date).getDay();
+  for (const r of S.routines) {
+    if (r.active === false || !Array.isArray(r.days) || !r.days.includes(wd)) continue;
+    const id = "r-" + r.id + "-" + date, inst = byId.get(id);
+    if (inst && inst.skipped) continue;
+    out.push({ id, routineId: r.id, date, title: r.title, who: inst ? (inst.who || "") : (r.who || ""), time: r.time || "", done: inst ? !!inst.done : false, prio: false });
+  }
+  return out.sort(cmp);
+}
+const carryOver = () => S.tasks.filter(t => !t.routineId && !t.done && t.date && t.date < S.today).sort((a, b) => a.date < b.date ? 1 : -1);
+const isLate = t => !t.done && t.time && t.date === S.today && t.time <= nowHM();
+const routineBody = (item, more) => Object.assign({ routineId: item.routineId, date: item.date, title: item.title, who: item.who || "", time: item.time || "", done: !!item.done, doneBy: item.doneBy || "", skipped: false }, more);
+function toggleDone(item) {
+  const done = !item.done, patch = { done, doneBy: done ? S.me : "" };
+  if (done) { S.pop = item.id; setTimeout(() => { S.pop = ""; }, 700); }
+  const i = S.tasks.findIndex(t => t.id === item.id);
+  if (i >= 0) S.tasks[i] = Object.assign({}, S.tasks[i], patch); else S.tasks.push(Object.assign({}, item, patch));
+  renderAll();
+  return write("t:" + item.id, () => rpc("fd_task_save", { p: item.routineId ? routineBody(item, patch) : Object.assign({ id: item.id }, patch) }));
+}
+const assign = (item, who) => write("t:" + item.id, () => rpc("fd_task_save", { p: item.routineId ? routineBody(item, { who }) : { id: item.id, who } }));
+const addTask = (title, who, date, time, prio) => write("new:" + title, () => rpc("fd_task_save", { p: { title, who: who || "", date, time: time || "", prio: !!prio, createdBy: S.me } }));
+
+/* ---------- Bausteine ---------- */
+function whoPick(el, value, onPick) {
+  const opts = [...fam().members.map(m => m.id), "both", ""];
+  el.replaceChildren(...opts.map(w => h("button", { type: "button", "aria-pressed": String(w === value), onclick: () => onPick(w) }, av(w, "s"), whoName(w))));
+}
+function row(item, opt) {
+  opt = opt || {};
+  const body = h("button", { class: "body", type: "button", "aria-label": "Ändern: " + item.title, onclick: () => openSheet(item) }, h("span", { class: "ttl", text: item.title }));
+  if (item.time && !item.done) body.append(h("span", { class: "chip" + (isLate(item) ? " late" : ""), text: item.time }));
+  if (opt.date) body.append(h("span", { class: "chip", text: parse(item.date).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" }) }));
+  const side = h("span", { class: "side" });
+  if (item.prio && !item.done) side.append(h("span", { class: "star", title: "Wichtig", text: "★" }));
+  if (opt.claim && !item.done) for (const m of fam().members) side.append(av(m.id, "", { "aria-label": m.name + " übernimmt: " + item.title, onclick: () => assign(item, m.id) }));
+  else if (opt.who) side.append(av(item.who, "s"));
+  if (opt.extra) side.append(opt.extra);
+  return h("li", { class: "row " + wClass(item.who) + (item.done ? " done" : "") + (item.done && S.pop === item.id ? " pop" : "") },
+    h("button", { class: "chk", type: "button", "aria-label": (item.done ? "Doch nicht erledigt: " : "Erledigt: ") + item.title, "aria-pressed": String(!!item.done), onclick: () => toggleDone(item) }, h("i", {}, check())),
+    body, side.childNodes.length ? side : null);
+}
+
+/* ---------- Kopf ---------- */
+function renderNote() {
+  const n = $("note"), msg = S.offline ? "Gerade keine Verbindung. Der Stand ist vielleicht nicht aktuell." : "";
+  n.textContent = msg; n.hidden = !msg;
+}
+function renderHead() {
+  $("h-wd").textContent = parse(S.today).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  const f = fam();
+  $("fam-name").textContent = (f.name || "").trim() || "Unsere Familie";
+  $("fam-avs").replaceChildren(...f.members.map(m => av(m.id, "l")));
+  const img = $("fam-img"), src = f.hasBanner ? S.banner : "";
+  if (img.dataset.v !== String(src.length) + ":" + S.bannerV) { img.dataset.v = String(src.length) + ":" + S.bannerV; if (src) img.src = src; else img.removeAttribute("src"); }
+  img.hidden = !src; $("fam-art").style.display = src ? "none" : "";
+  $("h-clock").textContent = nowHM();
+  const st = $("h-status"), planned = S.day && S.day.plannedAt;
+  st.hidden = !planned; if (planned) { st.className = "chip ok"; st.textContent = "✓ geplant"; }
+  $("h-me").replaceChildren(av(S.me, ""));
+}
+async function loadBanner() {
+  const f = S.family, k = "fd_banner_" + S.token.slice(0, 8);
+  if (!f || !f.hasBanner) { S.banner = ""; S.bannerV = f ? f.bannerV : -1; return; }
+  if (S.bannerV === f.bannerV && S.banner) return;
+  try { const c = JSON.parse(lsGet(k) || "null"); if (c && c.v === f.bannerV && c.d) { S.banner = c.d; S.bannerV = c.v; return; } } catch (e) {}
+  if (S.bannerLoading) return;
+  S.bannerLoading = true;
+  try { const d = await rpc("fd_banner_get"); S.banner = d || ""; S.bannerV = f.bannerV; lsSet(k, JSON.stringify({ v: f.bannerV, d: S.banner })); renderHead(); } catch (e) {}
+  S.bannerLoading = false;
+}
+
+/* ---------- Heute ---------- */
+function nextUp(today) {
+  const now = nowHM(), mine = t => !S.me || t.who === S.me || t.who === "both" || !t.who;
+  const open = today.filter(t => !t.done && mine(t)).map(t => Object.assign({ kind: "task" }, t));
+  const ev = S.events.filter(e => e.date === S.today && e.time && !e.allDay && e.time >= now).map(e => ({ kind: "event", title: e.title || "Termin", time: e.time, who: "both" }));
+  const rank = x => x.kind === "task" && isLate(x) ? 0 : x.time ? 1 : x.prio ? 2 : 3;
+  return [...open, ...ev].sort((a, b) => rank(a) - rank(b) || (a.time || "").localeCompare(b.time || "") || String(a.title).localeCompare(String(b.title), "de"));
+}
+function renderHero(today, carry) {
+  const el = $("hero"), q = nextUp(today), n = q[0];
+  if (!S.loaded) return;
+  if (!n) {
+    const any = today.length > 0;
+    el.className = "hero free";
+    el.replaceChildren(h("div", {}, h("div", { class: "k", text: "Heute" }), h("div", { class: "t", text: any ? "Alles geschafft" : "Heute ist noch frei" }),
+      h("div", { class: "m", text: any ? "Genießt den Rest vom Tag." : carry.length ? carry.length + (carry.length === 1 ? " Aufgabe" : " Aufgaben") + " von gestern warten unten." : "Mit dem Plus kommt die erste Aufgabe dazu." })));
+    return;
+  }
+  const late = n.kind === "task" && isLate(n);
+  el.className = "hero" + (late ? " late" : "");
+  el.replaceChildren(h("div", {},
+    h("div", { class: "k", text: late ? "Jetzt dran" : n.kind === "event" ? "Nächster Termin" : "Als Nächstes" }),
+    h("div", { class: "t", text: n.title }),
+    h("div", { class: "m" }, av(n.who, "s"), h("span", { text: whoName(n.who) }), n.time ? h("span", { class: "chip", text: n.time + " Uhr" }) : null),
+    q[1] ? h("div", { class: "then", text: "Danach: " + q[1].title + (q[1].time ? " · " + q[1].time : "") }) : null));
+  if (n.kind === "task") el.append(h("button", { class: "big", type: "button", "aria-label": "Erledigt: " + n.title, onclick: () => toggleDone(n) }, check()));
+}
+function renderHeute() {
+  const today = itemsFor(S.today), carry = carryOver(), f = fam();
+  renderHero(today, carry);
+  const free = today.filter(t => !t.who && !t.done), planned = S.day && S.day.plannedAt, plan = $("plan");
+  plan.hidden = !S.loaded || !!planned || !S.token;
+  if (!plan.hidden) plan.replaceChildren(...[h("b", { text: "Tagesbesprechung" }), h("span", { class: "chip", text: (f.planTime || "10:30") + " Uhr" }),
+    carry.length ? h("span", { class: "chip sun", text: carry.length + " von gestern" }) : null,
+    free.length ? h("span", { class: "chip sun", text: free.length + " noch frei" }) : null,
+    h("span", { class: "sp" }),
+    h("button", { class: "btn dark", type: "button", text: "Plan steht", onclick: () => write("day", () => rpc("fd_day_set", { p_date: S.today, p_planned: true, p_by: S.me })) })].filter(Boolean));
+  const ev = S.events.filter(e => e.date === S.today).sort((a, b) => (a.time || "").localeCompare(b.time || "")), evs = $("evs");
+  evs.hidden = !ev.length;
+  evs.replaceChildren(...ev.map(e => h("span", { class: "chip", style: "background:var(--card)", text: (e.allDay || !e.time ? "" : e.time + "  ") + (e.title || "Termin") })));
+  const lane = (cls, who, title, items, opt, empty) => {
+    const done = items.filter(t => t.done).length;
+    return h("section", { class: "lane " + cls },
+      h("header", {}, av(who, "l"), h("h2", { text: title }), h("span", { class: "cnt", text: items.length ? done + "/" + items.length : "" })),
+      who && items.length ? h("div", { class: "bar" }, h("i", { style: "width:" + Math.round(done / items.length * 100) + "%" })) : null,
+      items.length ? h("ul", { class: "rows" }, items.map(i => row(i, opt))) : h("div", { class: "empty", text: empty }));
+  };
+  const order = S.me === "b" ? [f.members[1], f.members[0]] : f.members, lanes = [];
+  if (free.length) lanes.push(lane("free", "", "Wer macht's?", free, { claim: true }, ""));
+  for (const m of order) lanes.push(lane(m.id, m.id, m.name, today.filter(t => t.who === m.id), {}, "Heute frei"));
+  const both = today.filter(t => t.who === "both");
+  if (both.length) lanes.push(lane("", "both", "Wir beide", both, {}, ""));
+  $("lanes").replaceChildren(...lanes);
+  const c = $("carry"); c.hidden = !carry.length;
+  if (carry.length) c.replaceChildren(h("h2", { class: "sec", text: "Von gestern übrig" }),
+    h("ul", { class: "rows" }, carry.map(t => row(t, { date: true, who: true, extra: h("button", { class: "btn s sun", type: "button", text: "Heute", "aria-label": "Auf heute legen: " + t.title, onclick: () => write("t:" + t.id, () => rpc("fd_task_save", { p: { id: t.id, date: S.today } })) }) }))));
+}
+
+/* ---------- Woche ---------- */
+function renderWoche() {
+  const cards = [];
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(S.today, i), items = itemsFor(d), dt = parse(d);
+    const ev = S.events.filter(e => e.date === d).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    cards.push(h("section", { class: "day" + (i === 0 ? " today" : "") },
+      h("header", {}, h("h2", { text: i === 0 ? "Heute" : i === 1 ? "Morgen" : dt.toLocaleDateString("de-DE", { weekday: "long" }) }), h("small", { text: dt.toLocaleDateString("de-DE", { day: "numeric", month: "numeric" }) }),
+        h("button", { class: "add", type: "button", "aria-label": "Aufgabe für diesen Tag", onclick: () => openSheet({ isNew: true, date: d }) }, plus())),
+      ev.length ? h("div", { class: "evs" }, ev.map(e => h("span", { class: "chip", text: (e.allDay || !e.time ? "" : e.time + "  ") + (e.title || "Termin") }))) : null,
+      items.length ? h("ul", { class: "rows" }, items.map(t => row(t, { who: true }))) : h("div", { class: "empty", text: "Frei" })));
+  }
+  $("week").replaceChildren(...cards);
+}
+
+/* ---------- Routinen ---------- */
+function renderRoutinen() {
+  whoPick($("rt-who"), S.rtWho, v => { S.rtWho = v; renderRoutinen(); });
+  const order = [1, 2, 3, 4, 5, 6, 0], el = $("rt-list");
+  if (!S.routines.length) { el.replaceChildren(h("li", { class: "empty", text: "Noch keine Routine. Müll, Wäsche, Blumen gießen?" })); return; }
+  el.replaceChildren(...S.routines.slice().sort((a, b) => String(a.title).localeCompare(String(b.title), "de")).map(r => {
+    const paused = r.active === false;
+    return h("li", { class: "row" + (paused ? " paused" : ""), style: "padding:8px 6px 8px 14px;gap:10px" },
+      av(r.who, "s"),
+      h("span", { class: "body", style: "flex-direction:column;align-items:flex-start;padding:0" }, h("span", { class: "ttl", text: r.title + (r.time ? " · " + r.time : "") }),
+        h("span", { class: "dots", "aria-label": order.filter(d => (r.days || []).includes(d)).map(d => WD[d]).join(", ") }, order.map(d => h("span", { class: (r.days || []).includes(d) ? "on" : "", text: WD[d][0] })))),
+      h("button", { class: "icon", type: "button", "aria-label": (paused ? "Fortsetzen: " : "Pausieren: ") + r.title, text: paused ? "▶" : "❙❙", onclick: () => write("r:" + r.id, () => rpc("fd_routine_save", { p: { id: r.id, active: paused } })) }),
+      h("button", { class: "icon", type: "button", "aria-label": "Löschen: " + r.title, text: "✕", onclick: () => write("r:" + r.id, () => rpc("fd_routine_delete", { p_id: r.id })) }));
+  }));
+}
+
+/* ---------- Einkauf ---------- */
+function renderEinkauf() {
+  const items = S.shop.slice().sort((a, b) => (!!a.done !== !!b.done) ? (a.done ? 1 : -1) : String(a.title).localeCompare(String(b.title), "de")), el = $("shop-list");
+  $("shop-clear").hidden = !items.some(i => i.done);
+  if (!items.length) { el.replaceChildren(h("li", { class: "empty", text: "Alles da." })); return; }
+  el.replaceChildren(...items.map(i => h("li", { class: "row" + (i.done ? " done" : "") },
+    h("button", { class: "chk", type: "button", "aria-pressed": String(!!i.done), "aria-label": (i.done ? "Doch nötig: " : "Im Wagen: ") + i.title, onclick: () => write("s:" + i.id, () => rpc("fd_shop_save", { p: { id: i.id, done: !i.done } })) }, h("i", {}, check())),
+    h("span", { class: "body" }, h("span", { class: "ttl", text: i.title })))));
+}
+
+/* ---------- Familie ---------- */
+const inviteLink = () => location.origin + location.pathname + "?f=" + S.token;
+const standalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+function renderFamilie() {
+  const f = fam(), set = (id, v) => { const e = $(id); if (document.activeElement !== e && !e.dataset.dirty) e.value = v; };
+  $("pic-panel").hidden = !S.family; $("banner-del").hidden = !f.hasBanner;
+  $("inv-panel").hidden = !S.token; if (S.token) $("inv-link").value = inviteLink();
+  $("inv-share").hidden = !navigator.share;
+  $("inst-panel").hidden = standalone();
+  $("inst-text").textContent = IOS ? "In Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“ wählen." : "Im Browser-Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.";
+  if (S.family) { set("fam-n", f.name || ""); set("fam-a", f.members[0].name); set("fam-b", f.members[1].name); set("fam-plan", f.planTime || "10:30"); $("fam-av-a").textContent = (f.members[0].name[0] || "1").toUpperCase(); $("fam-av-b").textContent = (f.members[1].name[0] || "2").toUpperCase(); }
+  $("me-seg").replaceChildren(...f.members.map(m => h("button", { type: "button", "aria-pressed": String(S.me === m.id), onclick: () => setMe(m.id) }, av(m.id, "s"), m.name)));
+  const w = $("welcome"), show = !S.token;
+  if (w.hidden === show) { w.hidden = !show; if (show) $("wel-n").focus(); }
+}
+function setMe(v) { S.me = v; lsSet("fd_me", v); renderAll(); }
+async function shrink(file, max, q) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, max / bmp.width), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q);
+}
+async function setBanner(file) {
+  if (!/^image\//.test(file.type)) return toast("Bitte ein Foto auswählen.");
+  toast("Bild wird hochgeladen …");
+  let d;
+  try { d = await shrink(file, 1400, .8); if (d.length > 680000) d = await shrink(file, 1000, .62); }
+  catch (e) { return toast("Dieses Bild lässt sich nicht lesen."); }
+  if (d.length > 680000) return toast("Das Bild ist zu groß. Bitte ein anderes wählen.");
+  if (await write("banner", () => rpc("fd_banner_set", { p_data: d }))) toast("Euer Bild ist drin.");
+}
+
+/* ---------- Aufgabe anlegen / ändern ---------- */
+function openSheet(item) {
+  item = Object.assign({ title: "", who: S.me || "", date: S.today, time: "", prio: false }, item);
+  S.sheet = { item, who: item.who || "", prio: !!item.prio };
+  const routine = !!item.routineId;
+  $("sh-h").textContent = item.isNew ? "Neue Aufgabe" : routine ? item.title : "Aufgabe ändern";
+  $("sh-title").value = item.title; $("sh-title").hidden = routine;
+  $("sh-date").value = item.date; $("sh-time").value = item.time || "";
+  $("sh-when").hidden = routine;
+  $("sh-del").hidden = !!item.isNew; $("sh-del").textContent = routine ? "Heute auslassen" : "Löschen";
+  drawSheet(); $("sheet").hidden = false;
+  if (!routine) $("sh-title").focus();
+}
+function drawSheet() {
+  whoPick($("sh-who"), S.sheet.who, v => { S.sheet.who = v; drawSheet(); });
+  const d = $("sh-date").value, opts = [[S.today, "Heute"], [addDays(S.today, 1), "Morgen"]];
+  $("sh-day").replaceChildren(...opts.map(o => h("button", { type: "button", class: "txt", "aria-pressed": String(d === o[0]), text: o[1], onclick: () => { $("sh-date").value = o[0]; drawSheet(); } })));
+  $("sh-prio").setAttribute("aria-pressed", String(S.sheet.prio));
+}
+function closeSheet() { $("sheet").hidden = true; S.sheet = null; renderAll(); }
+async function saveSheet() {
+  const { item, who, prio } = S.sheet, title = $("sh-title").value.trim(), date = $("sh-date").value || S.today, time = $("sh-time").value;
+  let ok;
+  if (item.routineId) ok = await assign(item, who);
+  else if (!title) { toast("Was steht an?"); $("sh-title").focus(); return; }
+  else if (item.isNew) ok = await addTask(title, who, date, time, prio);
+  else ok = await write("t:" + item.id, () => rpc("fd_task_save", { p: { id: item.id, title, who, date, time, prio } }));
+  if (ok) closeSheet();
+}
+async function deleteSheet() {
+  const { item } = S.sheet;
+  const ok = item.routineId
+    ? await write("t:" + item.id, () => rpc("fd_task_save", { p: routineBody(item, { skipped: true, done: false, doneBy: "" }) }))
+    : await write("t:" + item.id, () => rpc("fd_task_delete", { p_id: item.id }));
+  if (ok) closeSheet();
+}
+
+/* ---------- Ablauf ---------- */
+function renderAll() { renderNote(); renderHead(); renderHeute(); renderWoche(); renderRoutinen(); renderEinkauf(); renderFamilie(); }
+const TABS = ["heute", "woche", "routinen", "einkauf", "familie"];
+function route() {
+  const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "heute";
+  for (const n of TABS) $("v-" + n).hidden = n !== t;
+  $("fab").hidden = t !== "heute" && t !== "woche";
+  document.querySelectorAll(".nav a").forEach(a => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+}
+function setManifest() {
+  if (IOS) return;
+  const base = location.origin + location.pathname.replace(/[^/]*$/, "");
+  const m = { name: "Familie", short_name: "Familie", display: "standalone", background_color: "#F4F2EC", theme_color: "#F4F2EC", start_url: base + "?f=" + S.token, scope: base,
+    icons: [{ src: base + "icon-192.png", sizes: "192x192", type: "image/png" }, { src: base + "icon-512.png", sizes: "512x512", type: "image/png" }] };
+  let l = document.querySelector('link[rel="manifest"]');
+  if (!l) { l = document.createElement("link"); l.rel = "manifest"; document.head.append(l); }
+  l.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
+}
+function enter(t) {
+  S.token = t; lsSet("fd_token", t);
+  const u = new URL(location.href);
+  if (u.searchParams.get("f") !== t) { u.searchParams.set("f", t); history.replaceState(null, "", u); }
+  setManifest(); renderAll(); refresh(); connectLive();
+}
+function leave(msg) {
+  S.token = ""; lsSet("fd_token", ""); S.family = null; S.tasks = []; S.routines = []; S.shop = []; S.events = []; S.day = null;
+  const u = new URL(location.href); u.searchParams.delete("f"); history.replaceState(null, "", u);
+  renderAll(); if (msg) toast(msg);
+}
+
+$("fab").addEventListener("click", () => openSheet({ isNew: true }));
+$("sh-prio").addEventListener("click", () => { S.sheet.prio = !S.sheet.prio; drawSheet(); });
+$("sh-date").addEventListener("change", () => { if (S.sheet) drawSheet(); });
+$("sh-save").addEventListener("click", saveSheet);
+$("sh-del").addEventListener("click", deleteSheet);
+$("sh-cancel").addEventListener("click", closeSheet);
+$("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSheet(); });
+document.addEventListener("keydown", e => { if (!S.sheet) return; if (e.key === "Escape") closeSheet(); else if (e.key === "Enter" && e.target.id === "sh-title") saveSheet(); });
+$("shop-form").addEventListener("submit", async e => {
+  e.preventDefault(); const i = $("shop-title"), title = i.value.trim(); if (!title) return;
+  if (await write("shop:" + title, () => rpc("fd_shop_save", { p: { title } }))) { i.value = ""; i.focus(); }
+});
+$("shop-clear").addEventListener("click", () => write("shop-clear", () => rpc("fd_shop_clear")));
+$("rt-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const title = $("rt-title").value.trim(), days = [...document.querySelectorAll("#rt-days input:checked")].map(c => Number(c.value));
+  if (!title) return toast("Was steht regelmäßig an?");
+  if (!days.length) return toast("Bitte mindestens einen Tag antippen.");
+  if (await write("rt:" + title, () => rpc("fd_routine_save", { p: { title, days, who: S.rtWho, time: $("rt-time").value || "" } }))) {
+    $("rt-title").value = ""; $("rt-time").value = ""; document.querySelectorAll("#rt-days input").forEach(c => { c.checked = false; });
+  }
+});
+for (const id of ["fam-n", "fam-a", "fam-b", "fam-plan"]) $(id).addEventListener("input", e => { e.target.dataset.dirty = "1"; });
+$("fam-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const a = $("fam-a").value.trim(), b = $("fam-b").value.trim();
+  if (!a || !b) return toast("Bitte beide Namen eintragen.");
+  if (await write("fam", () => rpc("fd_family_save", { p: { name: $("fam-n").value.trim(), members: [{ name: a }, { name: b }], planTime: $("fam-plan").value || "10:30" } }))) {
+    for (const id of ["fam-n", "fam-a", "fam-b", "fam-plan"]) delete $(id).dataset.dirty; toast("Gespeichert");
+  }
+});
+$("wel-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const a = $("wel-a").value.trim(), b = $("wel-b").value.trim();
+  if (!a || !b) return toast("Bitte beide Namen eintragen.");
+  try { const t = await rpc("fd_create_family", { p_name: $("wel-n").value.trim(), p_a: a, p_b: b }); if (!S.me) { S.me = "a"; lsSet("fd_me", "a"); } enter(t); }
+  catch (err) { toast("Das hat nicht geklappt. Bitte noch einmal."); }
+});
+$("join-btn").addEventListener("click", () => {
+  const m = /[a-f0-9]{32}/.exec($("join-in").value);
+  if (!m) return toast("Das ist kein gültiger Einladungslink.");
+  enter(m[0]);
+});
+$("banner-file").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) setBanner(f); });
+$("banner-del").addEventListener("click", () => write("banner", () => rpc("fd_banner_set", { p_data: null })));
+$("inv-copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(inviteLink()); toast("Link kopiert"); }
+  catch (e) { $("inv-link").focus(); $("inv-link").select(); toast("Bitte den Link von Hand kopieren."); }
+});
+$("inv-share").addEventListener("click", () => { navigator.share({ title: "Unsere Familie", text: "Komm in unser Familien-Dashboard", url: inviteLink() }).catch(() => {}); });
+addEventListener("hashchange", route);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+addEventListener("online", refresh);
+setInterval(() => {
+  const t = ymd(new Date());
+  if (t !== S.today) S.today = t;
+  if (document.visibilityState === "visible") refresh(); else renderHead();
+}, 30000);
+
+route();
+{
+  const q = new URLSearchParams(location.search).get("f");
+  const t = q && /^[a-f0-9]{32}$/.test(q) ? q : lsGet("fd_token");
+  if (t) enter(t); else { S.loaded = true; renderAll(); }
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
